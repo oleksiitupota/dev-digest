@@ -36,6 +36,13 @@ A **ckb** SCIP index is maintained for this repo. Prefer ckb's MCP tools over
 type), `findReferences` (callers), `explore` (a file or directory). Fall back to
 `grep` only for non-code text or when ckb returns no match.
 
+## Engineering insights (read + capture loop)
+
+- **Before working in a module, read its `INSIGHTS.md`** (root for cross-package
+  work); treat it as high-confidence guidance unless told otherwise.
+- **At end of session, run `engineering-insights`** to append what you learned to
+  the touched module's `INSIGHTS.md`. Do not skip this.
+
 ## Running it
 
 - **Full stack from zero:** `./scripts/dev.sh` — starts Dockerized Postgres,
