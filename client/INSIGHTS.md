@@ -26,3 +26,11 @@ should be keyed, not hardcoded — the codebase assumes it.
 Findings, diffs, and run traces stream in (SSE, via the hooks); the client renders
 LLM output but never calls a model itself. That separation is exactly why the UI
 can be e2e-tested without a model key.
+
+## Codebase Patterns
+- 2026-06-18 — `VerdictBanner` takes FLATTENED scalar props, not a `review` object. New review-record fields (e.g. `cost_usd`/`tokens_in`/`tokens_out`) must be threaded through its sole caller `ReviewRunAccordion`, or the panel renders a permanent value with no data. (evidence: client/src/app/repos/[repoId]/pulls/[number]/_components/VerdictBanner/VerdictBanner.tsx, .../ReviewRunAccordion/ReviewRunAccordion.tsx)
+- 2026-06-18 — Adding a field to a vendored contract never breaks client `tsc` (the client only CONSUMES contracts), but test FIXTURES that construct contract objects DO break and must add the field (hit in RunHistory.test.tsx and RunTraceDrawer.test.tsx). (evidence: client/src/app/repos/[repoId]/pulls/[number]/_components/RunHistory/RunHistory.test.tsx)
+- 2026-06-18 — PR-list grid integrity: `pulls/constants.ts` GRID track count must equal `COLUMN_KEYS` length must equal the cells `PRRow` renders — an off-by-one misaligns the entire table. (evidence: client/src/app/repos/[repoId]/pulls/constants.ts)
+
+## Tool & Library Notes
+- 2026-06-18 — The single cost formatter is `formatCostUsd` exported from `@/components/run-cost-badge` (the old `helpers.formatCost` was removed by commit d45ab0d — do NOT reintroduce it). Precision rule: `null`→«—» (em dash U+2014), `0`→«$0.00», ≥$0.01→3dp stripped to ≥2dp, sub-cent→4dp — so a non-zero cost never renders «$0.00». Use `RunCostBadge` (variants `compact`/`detailed`) for cost UI. (evidence: client/src/components/run-cost-badge/RunCostBadge.tsx)

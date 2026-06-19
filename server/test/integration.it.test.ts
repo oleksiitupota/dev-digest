@@ -125,6 +125,12 @@ d('Testcontainers: DB-backed routes via app.inject', () => {
     const first = await app.inject({ method: 'GET', url: `/repos/${repoId}/pulls` });
     expect(first.statusCode).toBe(200);
     expect(first.json().length).toBeGreaterThan(0);
+    // The seeded demo PR (#482) has a review linked to a costed agent_run, so the
+    // list surfaces its real cost from the reviews.runId → agent_runs.cost_usd join.
+    // (PRs with no linked review run report cost_usd: null, mirroring score.)
+    expect(first.json()[0]!.cost_usd).toBe(0.014);
+    // null path (PR with no linked review run → cost_usd: null, renders "—") is
+    // covered client-side by formatCostUsd(null) → "—".
     // import again → still idempotent (unique repo_id+number)
     const second = await app.inject({ method: 'GET', url: `/repos/${repoId}/pulls` });
     expect(second.json().length).toBe(first.json().length);

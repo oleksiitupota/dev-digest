@@ -170,6 +170,9 @@ export const PrMeta = z.object({
   updated_at: z.string().nullish(),
   // Latest-review score (list endpoint only; null/absent until reviewed).
   score: z.number().int().nullish(),
+  // Cost (USD) of the run linked to the PR's latest review; null until reviewed
+  // (or when the review has no linked run / the run has no recorded cost).
+  cost_usd: z.number().nullable(),
 });
 export type PrMeta = z.infer<typeof PrMeta>;
 

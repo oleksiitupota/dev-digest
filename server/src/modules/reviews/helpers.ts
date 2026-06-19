@@ -26,6 +26,9 @@ export interface ReviewDto {
   summary: string | null;
   score: number | null;
   model: string | null;
+  cost_usd: number | null;
+  tokens_in: number | null;
+  tokens_out: number | null;
   grounding?: string | null;
   created_at: string;
   findings: ReviewDtoFinding[];
@@ -56,6 +59,7 @@ export function reviewToDto(
   review: ReviewRow,
   findings: FindingRow[],
   agentName?: string | null,
+  usage?: { cost_usd: number | null; tokens_in: number | null; tokens_out: number | null } | null,
 ): ReviewDto {
   return {
     id: review.id,
@@ -68,6 +72,9 @@ export function reviewToDto(
     summary: review.summary,
     score: review.score,
     model: review.model,
+    cost_usd: usage?.cost_usd ?? null,
+    tokens_in: usage?.tokens_in ?? null,
+    tokens_out: usage?.tokens_out ?? null,
     created_at: review.createdAt.toISOString(),
     findings: findings.map(findingRowToDto),
   };

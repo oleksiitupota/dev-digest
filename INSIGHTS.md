@@ -45,3 +45,10 @@ safe to log and serialize.
 `repo-intel` indexes on clone/fetch into Postgres (pgvector); at review time it's
 read-only. Enriching a prompt with repo structure therefore costs no analysis — the
 expensive work is amortized to import time.
+
+## Codebase Patterns
+- 2026-06-18 — Some "features" are deliberately *removed* lessons. Per-run cost was excised whole by commit d45ab0d ("remove per-PR/run cost"), keeping the data/pricing plumbing intact. Before reimplementing a removed feature from scratch, `git log`/`git show` the removal commit — its inverse is the precise re-add blueprint. (evidence: commit d45ab0d)
+- 2026-06-18 — A required `.nullable()` contract field must land byte-identical in BOTH vendored copies (`server/` + `client/` `src/vendor/shared/contracts/*`; server is canonical). The add breaks SERVER producers (which construct the contract) but not the CLIENT (which only consumes). (evidence: */src/vendor/shared/contracts/platform.ts)
+
+## Session Notes
+- 2026-06-18 — When fanning work out to parallel agents, batch by DISJOINT files. Wave-2 workers that shared `modules/reviews/repository.ts` + `test/integration.it.test.ts` produced transient mid-flight `tsc` breakage (it resolved only once all finished, needing an integration-verify pass); Wave-3 workers on fully disjoint files had none. Disjoint-file batching — plus a final integrated verify — is what makes parallel implementation trustworthy. (evidence: tasks/add-run-cost-badge/)
