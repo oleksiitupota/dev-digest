@@ -4,7 +4,7 @@
   "steps": [
     { "cmd": ["open", "{BASE}/"], "label": "load the app root" },
     { "cmd": ["wait", "--url", "/pulls"], "label": "land on the PR list" },
-    { "cmd": ["wait", "--text", "Cost"], "label": "PR list shows the Cost column header" },
+    { "cmd": ["wait", "--text", "COST"], "label": "PR list shows the Cost column header (rendered uppercase via CSS)" },
     { "cmd": ["wait", "--text", "$0.014"], "label": "seeded PR #482 shows its real run cost in the Cost column" },
     { "cmd": ["wait", "--text", "Add rate limiting to public API endpoints"], "label": "seeded PR title row is visible" },
     { "cmd": ["find", "text", "Add rate limiting to public API endpoints", "click"], "label": "open the PR row" },
