@@ -8,6 +8,7 @@ import { api, API_BASE } from "../api";
 import { notify } from "../toast";
 import type {
   FindingActionKind,
+  PrIntentRecord,
   PrReviewComment,
   ReviewRecord,
   ReviewRunResponse,
@@ -44,6 +45,26 @@ export function usePrRuns(prId: string | null | undefined) {
     enabled: !!prId,
     refetchInterval: (query) =>
       (query.state.data ?? []).some((r) => r.status === "running") ? 4000 : false,
+  });
+}
+
+// ---- PR intent (cheap classifier) ----
+export function usePullIntent(prId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["pull-intent", prId],
+    queryFn: () => api.get<PrIntentRecord | null>(`/pulls/${prId}/intent`),
+    enabled: !!prId,
+  });
+}
+
+export function useRecomputeIntent(prId: string | null | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<PrIntentRecord>(`/pulls/${prId}/intent/recompute`),
+    onSuccess: (data) => {
+      if (prId) qc.setQueryData(["pull-intent", prId], data);
+    },
+    onError: (err) => notify.error(err instanceof Error ? err.message : "Intent recompute failed"),
   });
 }
 

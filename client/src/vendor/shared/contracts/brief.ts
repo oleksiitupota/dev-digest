@@ -5,11 +5,24 @@ import { z } from 'zod';
  * Smart Diff. Composed into PrBrief.
  */
 
+// ---- Risks (severity shared with Intent risk_areas) ----
+export const RiskSeverity = z.enum(['high', 'medium', 'low']);
+export type RiskSeverity = z.infer<typeof RiskSeverity>;
+
 // ---- Intent ----
+/** Lightweight risk signal derived alongside intent (same cheap classifier call). */
+export const IntentRiskArea = z.object({
+  kind: z.string(),
+  title: z.string(),
+  severity: RiskSeverity,
+});
+export type IntentRiskArea = z.infer<typeof IntentRiskArea>;
+
 export const Intent = z.object({
   intent: z.string(),
   in_scope: z.array(z.string()),
   out_of_scope: z.array(z.string()),
+  risk_areas: z.array(IntentRiskArea).default([]),
 });
 export type Intent = z.infer<typeof Intent>;
 
@@ -44,9 +57,6 @@ export const BlastRadius = z.object({
 export type BlastRadius = z.infer<typeof BlastRadius>;
 
 // ---- Risks ----
-export const RiskSeverity = z.enum(['high', 'medium', 'low']);
-export type RiskSeverity = z.infer<typeof RiskSeverity>;
-
 export const Risk = z.object({
   kind: z.string(),
   title: z.string(),

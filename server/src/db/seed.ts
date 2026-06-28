@@ -178,6 +178,29 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
         confidence: 0.86,
       },
     ]);
+
+    await db.insert(t.prIntent).values({
+      prId: pr!.id,
+      intent:
+        'Add rate limiting to public API endpoints to prevent abuse from unauthenticated clients.',
+      inScope: [
+        'Add middleware for rate limiting',
+        'Apply to /api/public/* routes',
+        'Return 429 with Retry-After header',
+      ],
+      outOfScope: [
+        'Authentication changes',
+        'Adding new endpoints',
+        'Logging / observability for the limiter',
+      ],
+      riskAreas: [
+        { kind: 'auth', title: 'Auth surface touched', severity: 'high' },
+        { kind: 'dependency', title: 'New dependency: ioredis', severity: 'medium' },
+        { kind: 'perf', title: 'Adds Redis round-trip per request', severity: 'low' },
+      ],
+      headSha: pr!.headSha,
+      computedAt: new Date(),
+    });
   }
 
   // ---- link PR #482's latest review to a costed agent_run ----
