@@ -5,6 +5,17 @@
     "risks": "Risks",
     "history": "PR history"
   },
+  "intentCard": {
+    "title": "Intent",
+    "inScope": "In scope",
+    "outOfScope": "Out of scope",
+    "riskAreas": "Risk areas",
+    "stale": "Stale",
+    "recompute": "Recompute intent",
+    "empty": "Intent has not been computed for this PR yet.",
+    "compute": "Compute intent",
+    "computing": "Computing…"
+  },
   "noRisks": "No notable risks flagged.",
   "noHistory": "No prior PRs overlap these files.",
   "overlap": "{count} overlap",

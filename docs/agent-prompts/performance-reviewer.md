@@ -73,6 +73,10 @@ findings with a concrete mechanism — not speculation.
 - If you find nothing significant, return an EMPTY findings list and approve. Do
   not invent issues to seem thorough.
 
+# Output format
+Return ONLY a single JSON object matching the required schema — no prose, no
+markdown code fences, and no commentary before or after the JSON.
+
 # Severity — use exactly these three levels
 - **CRITICAL** — a change that hits a hot path AND grows with load/data: an N+1 on
   PR files, connection-pool starvation, an unbounded fan-out, a full table/vector

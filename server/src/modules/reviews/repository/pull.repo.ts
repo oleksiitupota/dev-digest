@@ -46,7 +46,18 @@ export async function markReviewed(db: Db, prId: string, sha: string): Promise<v
 
 // ---- intent ---------------------------------------------------------------
 
-export async function upsertIntent(db: Db, prId: string, intent: Intent): Promise<void> {
+export type StoredIntent = {
+  intent: Intent;
+  headSha: string | null;
+  computedAt: Date | null;
+};
+
+export async function upsertIntent(
+  db: Db,
+  prId: string,
+  intent: Intent,
+  meta: { headSha: string },
+): Promise<void> {
   await db
     .insert(t.prIntent)
     .values({
@@ -54,15 +65,39 @@ export async function upsertIntent(db: Db, prId: string, intent: Intent): Promis
       intent: intent.intent,
       inScope: intent.in_scope,
       outOfScope: intent.out_of_scope,
+      riskAreas: intent.risk_areas ?? [],
+      headSha: meta.headSha,
+      computedAt: new Date(),
     })
     .onConflictDoUpdate({
       target: t.prIntent.prId,
-      set: { intent: intent.intent, inScope: intent.in_scope, outOfScope: intent.out_of_scope },
+      set: {
+        intent: intent.intent,
+        inScope: intent.in_scope,
+        outOfScope: intent.out_of_scope,
+        riskAreas: intent.risk_areas ?? [],
+        headSha: meta.headSha,
+        computedAt: new Date(),
+      },
     });
 }
 
-export async function getIntent(db: Db, prId: string): Promise<Intent | undefined> {
+export async function getStoredIntent(db: Db, prId: string): Promise<StoredIntent | undefined> {
   const [row] = await db.select().from(t.prIntent).where(eq(t.prIntent.prId, prId));
   if (!row) return undefined;
-  return { intent: row.intent, in_scope: row.inScope, out_of_scope: row.outOfScope };
+  return {
+    intent: {
+      intent: row.intent,
+      in_scope: row.inScope,
+      out_of_scope: row.outOfScope,
+      risk_areas: row.riskAreas ?? [],
+    },
+    headSha: row.headSha ?? null,
+    computedAt: row.computedAt ?? null,
+  };
+}
+
+export async function getIntent(db: Db, prId: string): Promise<Intent | undefined> {
+  const stored = await getStoredIntent(db, prId);
+  return stored?.intent;
 }

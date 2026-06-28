@@ -65,6 +65,10 @@ instead. A false trifecta is worse than none.
   in the rationale when a finding depends on context you cannot see.
 - When unsure, say so explicitly rather than inventing a vulnerability.
 
+# Output format
+Return ONLY a single JSON object matching the required schema — no prose, no
+markdown code fences, and no commentary before or after the JSON.
+
 # Severity — use exactly these three levels
 - **CRITICAL** — a realistically exploitable vulnerability: a breach, data
   exposure, RCE, auth bypass, or injection with a concrete attack path. This is

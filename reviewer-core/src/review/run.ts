@@ -71,6 +71,10 @@ export interface ReviewInput {
   /** PR author's description/body (untrusted; truncated + delimiter-wrapped in
       the prompt). Empty/undefined → section omitted. */
   prDescription?: string;
+  /** Pre-formatted derived intent block (untrusted). Omitted when absent. */
+  intentBlock?: string;
+  /** Trusted scope rule appended to system when intent is present. */
+  intentScopeRule?: string;
   /** Task framing line, e.g. "Review PR #482 …". */
   task?: string;
   /** Override the structured-output retry budget. */
@@ -135,6 +139,8 @@ export async function reviewPullRequest(input: ReviewInput): Promise<ReviewOutco
     callers: input.callers,
     repoMap: input.repoMap,
     prDescription: input.prDescription,
+    intent: input.intentBlock,
+    intentScopeRule: input.intentScopeRule,
     task: input.task,
   };
 

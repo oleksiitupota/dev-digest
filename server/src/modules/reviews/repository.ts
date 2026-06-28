@@ -130,8 +130,12 @@ export class ReviewRepository {
 
   // ---- intent -------------------------------------------------------------
 
-  upsertIntent(prId: string, intent: Intent): Promise<void> {
-    return pullRepo.upsertIntent(this.db, prId, intent);
+  upsertIntent(prId: string, intent: Intent, meta: { headSha: string }): Promise<void> {
+    return pullRepo.upsertIntent(this.db, prId, intent, meta);
+  }
+
+  getStoredIntent(prId: string) {
+    return pullRepo.getStoredIntent(this.db, prId);
   }
 
   getIntent(prId: string): Promise<Intent | undefined> {

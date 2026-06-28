@@ -2,8 +2,8 @@
 
 import React from "react";
 import { SectionLabel, Button } from "@devdigest/ui";
-import { DiffViewer, type DiffCommentApi } from "@/components/diff-viewer";
-import { usePrComments, useCreatePrComment } from "@/lib/hooks/reviews";
+import { SmartDiffViewer } from "@/components/smart-diff-viewer";
+import { usePrComments, useCreatePrComment, usePrReviews } from "@/lib/hooks/reviews";
 import { notify } from "@/lib/toast";
 import type { PrFile } from "@devdigest/shared";
 
@@ -17,21 +17,22 @@ interface DiffTabProps {
 
 export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
   const { data: comments } = usePrComments(prId);
+  const { data: reviews } = usePrReviews(prId);
   const create = useCreatePrComment(prId);
-  // Comments start hidden so the diff is clean by default — toggle to reveal.
   const [showComments, setShowComments] = React.useState(false);
 
   const commentCount = comments?.length ?? 0;
+  const latestFindings = reviews?.[0]?.findings ?? [];
 
-  const commenting: DiffCommentApi = {
+  const commenting = {
     comments: comments ?? [],
     canComment: !!canComment && !!prId,
     showComments,
     posting: create.isPending,
-    onSubmit: async (input) => {
+    onSubmit: async (input: Parameters<typeof create.mutateAsync>[0]) => {
       try {
         const res = await create.mutateAsync(input);
-        setShowComments(true); // a just-posted comment shouldn't stay hidden
+        setShowComments(true);
         return res;
       } catch (err) {
         notify.error(err instanceof Error ? err.message : "Couldn't post the comment to GitHub.");
@@ -59,7 +60,12 @@ export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
       >
         Files changed · {filesCount} files
       </SectionLabel>
-      <DiffViewer files={files} commenting={commenting} />
+      <SmartDiffViewer
+        prId={prId}
+        files={files}
+        findings={latestFindings}
+        commenting={commenting}
+      />
     </section>
   );
 }

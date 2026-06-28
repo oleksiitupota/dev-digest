@@ -64,3 +64,30 @@ describe('assemblePrompt — ## PR description', () => {
     expect((assembly.pr_description as string).length).toBe(4000);
   });
 });
+
+describe('assemblePrompt — ## PR intent', () => {
+  const scopeRule = 'SCOPE — focus on in-scope items only.';
+
+  it('renders intent (untrusted) after description and adds scope rule to system', () => {
+    const intent = 'Summary: add rate limiting\nIn scope:\n- middleware';
+    const { messages, assembly } = assemblePrompt({
+      system: 'AGENT',
+      diff: 'DIFF',
+      prDescription: 'PR body',
+      intent,
+      intentScopeRule: scopeRule,
+    });
+    const user = messages[1]!.content;
+    const sys = messages[0]!.content;
+    expect(sys).toContain(scopeRule);
+    expect(user).toContain('## PR intent');
+    expect(user).toContain('<untrusted source="pr-intent">');
+    expect(user.indexOf('## PR description')).toBeLessThan(user.indexOf('## PR intent'));
+    expect(user.indexOf('## PR intent')).toBeLessThan(user.indexOf('## Diff to review'));
+    expect(assembly.intent).toContain('rate limiting');
+  });
+
+  it('omits intent section when absent', () => {
+    expect(userOf({ system: 'sys', diff: 'DIFF' })).not.toContain('## PR intent');
+  });
+});

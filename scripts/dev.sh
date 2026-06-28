@@ -94,6 +94,19 @@ if [ "$DB_ONLY" -eq 1 ]; then
 fi
 
 # --- dev servers -------------------------------------------------------------
+read_env_port() {
+  local file="$1" key="$2" default="$3"
+  if [ -f "$file" ]; then
+    local val
+    val="$(grep -E "^${key}=" "$file" 2>/dev/null | tail -1 | cut -d= -f2- || true)"
+    [ -n "$val" ] && printf '%s' "$val" && return
+  fi
+  printf '%s' "$default"
+}
+
+API_PORT="$(read_env_port server/.env API_PORT 3001)"
+WEB_PORT="$(read_env_port server/.env WEB_PORT 3000)"
+
 SERVER_PID=""
 cleanup() {
   log "shutting down dev servers (Postgres stays up; stop it with: docker compose down)"
@@ -101,13 +114,13 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-log "starting API on :3001 (server)"
+log "starting API on :$API_PORT (server)"
 (cd server && pnpm dev) &
 SERVER_PID=$!
 
 if [ "$RUN_CLIENT" -eq 1 ]; then
-  log "starting web on :3000 (client) — Ctrl-C to stop both"
-  (cd client && pnpm dev)
+  log "starting web on :$WEB_PORT (client) — Ctrl-C to stop both"
+  (cd client && WEB_PORT="$WEB_PORT" pnpm dev)
 else
   log "API running (PID $SERVER_PID) — Ctrl-C to stop"
   wait "$SERVER_PID"
