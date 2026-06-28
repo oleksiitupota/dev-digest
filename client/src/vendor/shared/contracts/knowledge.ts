@@ -131,6 +131,12 @@ export const Skill = z.object({
 });
 export type Skill = z.infer<typeof Skill>;
 
+export const LinkedSkill = z.object({
+  order: z.number().int(),
+  skill: Skill,
+});
+export type LinkedSkill = z.infer<typeof LinkedSkill>;
+
 export const CommunitySkill = z.object({
   name: z.string(),
   repo: z.string(),
@@ -143,13 +149,23 @@ export type CommunitySkill = z.infer<typeof CommunitySkill>;
 // ---- Conventions ----
 export const ConventionCandidate = z.object({
   id: z.string(),
+  category: z.string().nullish(),
   rule: z.string(),
   evidence_path: z.string(),
+  evidence_start_line: z.number().int().nullish(),
+  evidence_end_line: z.number().int().nullish(),
   evidence_snippet: z.string(),
   confidence: z.number().min(0).max(1),
   accepted: z.boolean(),
 });
 export type ConventionCandidate = z.infer<typeof ConventionCandidate>;
+
+export const ConventionExtractResult = z.object({
+  candidates: z.array(ConventionCandidate),
+  sample_file_count: z.number().int(),
+  dropped_count: z.number().int(),
+});
+export type ConventionExtractResult = z.infer<typeof ConventionExtractResult>;
 
 // ---- Agents ----
 export const Provider = z.enum(['openai', 'anthropic', 'openrouter']);

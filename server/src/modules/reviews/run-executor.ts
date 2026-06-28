@@ -184,6 +184,15 @@ export class ReviewRunExecutor {
 
       const task = taskLine(pull) + rankNote;
 
+      const linkedSkills = await this.agents.linkedSkills(agent.id);
+      const skillBodies = linkedSkills
+        .filter((l) => l.skill.enabled)
+        .sort((a, b) => a.order - b.order)
+        .map((l) => l.skill.body);
+      if (skillBodies.length > 0) {
+        runLog.info(`Loaded ${skillBodies.length} enabled skill(s) for this agent`);
+      }
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -193,6 +202,7 @@ export class ReviewRunExecutor {
         model: agent.model,
         diff,
         llm,
+        ...(skillBodies.length > 0 ? { skills: skillBodies } : {}),
         // Per-agent review strategy (configured in the Agent editor); falls back
         // to the studio default. single-pass = whole diff in one call.
         strategy: agent.strategy ?? REVIEW_STRATEGY,

@@ -21,6 +21,16 @@
     "confidence": "Confidence",
     "accepted": "Accepted",
     "accepting": "Accepting…",
-    "acceptAsSkill": "Accept as Skill"
+    "acceptAsSkill": "Accept"
+  },
+  "createSkill": {
+    "title": "Create skill from conventions",
+    "banner": "Merged from {count} accepted conventions in {repo}. Everything below is editable before you save.",
+    "name": "Name",
+    "description": "Description",
+    "enabled": "Enabled — added to agents' prompts when linked",
+    "body": "Skill body (preview)",
+    "cancel": "Cancel",
+    "submit": "Create skill"
   }
 }
