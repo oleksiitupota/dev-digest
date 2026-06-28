@@ -271,7 +271,16 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
       .select()
       .from(t.agents)
       .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.name, a.name)));
-    if (!existing) await db.insert(t.agents).values(a);
+    if (!existing) {
+      await db.insert(t.agents).values(a);
+    } else if (existing.systemPrompt !== a.systemPrompt) {
+      // Refresh the built-in prompt preset from source on re-seed, but preserve the
+      // user's chosen provider/model (they may have switched off the flaky default).
+      await db
+        .update(t.agents)
+        .set({ systemPrompt: a.systemPrompt })
+        .where(eq(t.agents.id, existing.id));
+    }
   }
 
   return { workspaceId, userId };

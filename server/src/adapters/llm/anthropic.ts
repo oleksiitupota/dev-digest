@@ -43,7 +43,14 @@ export class AnthropicProvider implements LLMProvider {
   private client: Anthropic;
 
   constructor(apiKey: string) {
-    this.client = new Anthropic({ apiKey });
+    this.client = new Anthropic({
+      apiKey,
+      // Same node-fetch@2 class of bug as openai@4 (ERR_STREAM_PREMATURE_CLOSE on gzip
+      // responses under Node >=18). Force Node's native (undici) fetch when present.
+      ...(typeof globalThis.fetch === 'function'
+        ? { fetch: globalThis.fetch as unknown as typeof globalThis.fetch }
+        : {}),
+    });
   }
 
   async listModels(): Promise<ModelInfo[]> {
