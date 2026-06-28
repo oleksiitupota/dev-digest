@@ -6,7 +6,12 @@ import {
   GENERAL_REVIEWER_PROMPT,
   SECURITY_REVIEWER_PROMPT,
   PERFORMANCE_REVIEWER_PROMPT,
+  API_CONTRACT_REVIEWER_PROMPT,
 } from './seed-prompts.js';
+import {
+  API_CONTRACT_AGENT_NAME,
+  API_CONTRACT_SKILLS,
+} from './seed-skills.js';
 
 /** Default provider/model for the built-in reviewer agents. */
 const DEFAULT_PROVIDER = 'openrouter' as const;
@@ -280,6 +285,105 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
         .update(t.agents)
         .set({ systemPrompt: a.systemPrompt })
         .where(eq(t.agents.id, existing.id));
+    }
+  }
+
+  // ---- API Contract Reviewer skills (homework L02) ----
+  const skillIdByName = new Map<string, string>();
+  for (const def of API_CONTRACT_SKILLS) {
+    const [existing] = await db
+      .select()
+      .from(t.skills)
+      .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.name, def.name)));
+    if (!existing) {
+      const [row] = await db
+        .insert(t.skills)
+        .values({
+          workspaceId,
+          name: def.name,
+          description: def.description,
+          type: def.type,
+          source: def.source,
+          body: def.body,
+          enabled: def.enabled,
+          version: 1,
+        })
+        .returning();
+      skillIdByName.set(def.name, row!.id);
+      await db.insert(t.skillVersions).values({ skillId: row!.id, version: 1, body: def.body });
+    } else {
+      skillIdByName.set(def.name, existing.id);
+      if (existing.body !== def.body) {
+        await db
+          .update(t.skills)
+          .set({ body: def.body, description: def.description, version: existing.version + 1 })
+          .where(eq(t.skills.id, existing.id));
+        await db
+          .insert(t.skillVersions)
+          .values({ skillId: existing.id, version: existing.version + 1, body: def.body })
+          .onConflictDoNothing();
+      }
+    }
+  }
+
+  // ---- API Contract Reviewer agent + skill links ----
+  let [apiAgent] = await db
+    .select()
+    .from(t.agents)
+    .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.name, API_CONTRACT_AGENT_NAME)));
+  if (!apiAgent) {
+    [apiAgent] = await db
+      .insert(t.agents)
+      .values({
+        workspaceId,
+        name: API_CONTRACT_AGENT_NAME,
+        description:
+          'Reviews PR diffs for breaking API contract changes in shared Zod contracts and routes.',
+        provider: DEFAULT_PROVIDER,
+        model: DEFAULT_MODEL,
+        systemPrompt: API_CONTRACT_REVIEWER_PROMPT,
+        enabled: true,
+        version: 1,
+        createdBy: userId,
+      })
+      .returning();
+    await db.insert(t.agentVersions).values({
+      agentId: apiAgent!.id,
+      version: 1,
+      configJson: {
+        provider: DEFAULT_PROVIDER,
+        model: DEFAULT_MODEL,
+        system_prompt: API_CONTRACT_REVIEWER_PROMPT,
+        output_schema: null,
+        strategy: 'single-pass',
+        ci_fail_on: 'critical',
+        repo_intel: true,
+        skills: API_CONTRACT_SKILLS.map((s) => s.name),
+      },
+    });
+  } else if (apiAgent.systemPrompt !== API_CONTRACT_REVIEWER_PROMPT) {
+    await db
+      .update(t.agents)
+      .set({ systemPrompt: API_CONTRACT_REVIEWER_PROMPT })
+      .where(eq(t.agents.id, apiAgent.id));
+  }
+
+  const apiSkillIds = API_CONTRACT_SKILLS.map((s) => skillIdByName.get(s.name)).filter(
+    (id): id is string => !!id,
+  );
+  if (apiAgent && apiSkillIds.length > 0) {
+    const linked = await db
+      .select()
+      .from(t.agentSkills)
+      .where(eq(t.agentSkills.agentId, apiAgent.id));
+    if (linked.length === 0) {
+      await db.insert(t.agentSkills).values(
+        apiSkillIds.map((skillId, order) => ({
+          agentId: apiAgent!.id,
+          skillId,
+          order,
+        })),
+      );
     }
   }
 

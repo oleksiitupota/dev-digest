@@ -7,9 +7,11 @@ import type {
   ModelInfo,
   Provider,
   ReviewStrategy,
+  Skill,
 } from '@devdigest/shared';
 import { AgentsRepository } from './repository.js';
 import { toAgentDto, toAgentVersionDto } from './helpers.js';
+import { toSkillDto } from '../skills/helpers.js';
 
 /**
  * A2 — agents service. Business logic for the Agents tab + Agent Editor.
@@ -139,6 +141,12 @@ export class AgentsService {
   async skillLinks(agentId: string): Promise<AgentSkillLink[]> {
     const links = await this.repo.linkedSkills(agentId);
     return links.map((l) => ({ agent_id: agentId, skill_id: l.skill.id, order: l.order }));
+  }
+
+  /** Linked skills with full Skill DTOs (ordered) for the Skills editor tab. */
+  async linkedSkillsDetailed(agentId: string): Promise<Array<{ order: number; skill: Skill }>> {
+    const links = await this.repo.linkedSkills(agentId);
+    return links.map((l) => ({ order: l.order, skill: toSkillDto(l.skill) }));
   }
 
   /**

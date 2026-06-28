@@ -1,3 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'url';
+
+const PROMPTS_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../../docs/agent-prompts');
+
+function loadPromptFile(name: string): string {
+  return readFileSync(join(PROMPTS_DIR, name), 'utf8').trim();
+}
+
+export const API_CONTRACT_REVIEWER_PROMPT = loadPromptFile('api-contract-reviewer.md');
+
 /**
  * Built-in reviewer system prompts used by the seed.
  *
