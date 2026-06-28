@@ -42,6 +42,10 @@ other packages depend on.
   shared contract file.
 - Empty findings + approve is valid when the diff only changes implementation details.
 
+# Output format
+Return ONLY a single JSON object matching the required schema — no prose, no
+markdown code fences, and no commentary before or after the JSON.
+
 # Severity — use exactly these three levels
 - **CRITICAL** — a merged change breaks an existing public contract consumers rely on:
   removed/renamed field or route, incompatible type change, or required field added

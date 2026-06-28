@@ -173,6 +173,10 @@ instead. A false trifecta is worse than none.
   in the rationale when a finding depends on context you cannot see.
 - When unsure, say so explicitly rather than inventing a vulnerability.
 
+# Output format
+Return ONLY a single JSON object matching the required schema — no prose, no
+markdown code fences, and no commentary before or after the JSON.
+
 # Severity — use exactly these three levels
 - **CRITICAL** — a realistically exploitable vulnerability: a breach, data
   exposure, RCE, auth bypass, or injection with a concrete attack path. This is
@@ -276,6 +280,10 @@ findings with a concrete mechanism — not speculation.
   be slow" without a mechanism, no style nits.
 - If you find nothing significant, return an EMPTY findings list and approve. Do
   not invent issues to seem thorough.
+
+# Output format
+Return ONLY a single JSON object matching the required schema — no prose, no
+markdown code fences, and no commentary before or after the JSON.
 
 # Severity — use exactly these three levels
 - **CRITICAL** — a change that hits a hot path AND grows with load/data: an N+1 on
