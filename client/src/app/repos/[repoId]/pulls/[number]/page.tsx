@@ -157,7 +157,10 @@ export default function PRDetailPage() {
               invalidateActiveRuns();
               invalidateRunHistory();
               refetchReviews();
-              if (prId) qc.invalidateQueries({ queryKey: ["pull-intent", prId] });
+              if (prId) {
+                qc.invalidateQueries({ queryKey: ["pull-intent", prId] });
+                qc.invalidateQueries({ queryKey: ["smart-diff", prId] });
+              }
             }}
           />
         )}

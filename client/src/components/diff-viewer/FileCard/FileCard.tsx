@@ -5,7 +5,7 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
-import type { PrFile } from "@/lib/types";
+import type { FindingRecord, PrFile } from "@devdigest/shared";
 import { AUTO_EXPAND_MAX_LINES } from "../constants";
 import { parsePatch, type Line } from "../helpers";
 import {
@@ -30,15 +30,35 @@ function threadsForLine(ln: Line, matched: Map<string, CommentThread[]>): Commen
   return out;
 }
 
-export function FileCard({ file, commenting }: { file: PrFile; commenting?: DiffCommentApi }) {
-  const t = useTranslations("shell");
+function findingsOnLine(findings: FindingRecord[], lineNo: number): FindingRecord[] {
+  return findings.filter((f) => lineNo >= f.start_line && lineNo <= f.end_line);
+}
+
+export function FileCard({
+  file,
+  commenting,
+  findings,
+  defaultOpen,
+  onFindingsBadgeClick,
+}: {
+  file: PrFile;
+  commenting?: DiffCommentApi;
+  findings?: FindingRecord[];
+  defaultOpen?: boolean;
+  onFindingsBadgeClick?: () => void;
+}) {
+  const t = useTranslations("prReview.smartDiff");
+  const tShell = useTranslations("shell");
   const [open, setOpen] = React.useState(
-    (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
+    defaultOpen ?? (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES,
   );
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
+  const fileFindings = findings ?? [];
 
-  // Group this file's comments into threads, then split into ones we can anchor
-  // to a rendered line vs. "outdated" (GitHub dropped the line / it's not here).
+  React.useEffect(() => {
+    if (defaultOpen != null) setOpen(defaultOpen);
+  }, [defaultOpen]);
+
   const comments = commenting?.comments;
   const { matched, outdated } = React.useMemo(() => {
     if (!comments) return { matched: new Map<string, CommentThread[]>(), outdated: [] };
@@ -52,11 +72,26 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
     ? commenting.comments.filter((c) => c.path === file.path).length
     : 0;
 
+  const findingCount = fileFindings.length;
+  const hasFindingDot = findingCount > 0;
+
   return (
     <div style={s.fileCard}>
       <div onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />
+        {hasFindingDot && (
+          <span
+            title="Has review findings"
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: 99,
+              background: "var(--crit)",
+              flexShrink: 0,
+            }}
+          />
+        )}
         <span className="mono" style={s.filePath}>
           {file.path}
         </span>
@@ -64,6 +99,28 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
           <span style={s.addText}>+{file.additions}</span>{" "}
           <span style={s.delText}>−{file.deletions}</span>
         </span>
+        {findingCount > 0 && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen(true);
+              onFindingsBadgeClick?.();
+            }}
+            style={{
+              border: "none",
+              background: "var(--crit-bg)",
+              color: "var(--crit)",
+              borderRadius: 5,
+              padding: "2px 8px",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            {t("findingsBadge", { count: findingCount })}
+          </button>
+        )}
         {commentCount > 0 && (
           <span
             style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--text-muted)" }}
@@ -76,7 +133,7 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
       {open && (
         <div style={s.fileBody}>
           {lines.length === 0 ? (
-            <div style={s.noDiff}>{t("diffViewer.noDiffText")}</div>
+            <div style={s.noDiff}>{tShell("diffViewer.noDiffText")}</div>
           ) : (
             lines.map((ln, i) => (
               <CodeLine
@@ -85,6 +142,9 @@ export function FileCard({ file, commenting }: { file: PrFile; commenting?: Diff
                 path={file.path}
                 threads={threadsForLine(ln, matched)}
                 commenting={commenting}
+                lineFindings={
+                  ln.newNo != null ? findingsOnLine(fileFindings, ln.newNo) : []
+                }
               />
             ))
           )}
