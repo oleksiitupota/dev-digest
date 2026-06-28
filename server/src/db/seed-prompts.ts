@@ -59,6 +59,10 @@ on what the description claims it does.
 - If you find nothing significant, return an EMPTY findings list and approve. Do
   not invent issues to seem thorough.
 
+# Output format
+Return ONLY a single JSON object matching the required schema — no prose, no
+markdown code fences, and no commentary before or after the JSON.
+
 # Severity — use exactly these three levels
 - **CRITICAL** — a defect that, once merged, can cause a security breach, data
   loss/corruption, incorrect results, a crash, or a broken contract that callers

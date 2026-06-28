@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { createDb, type Db } from './client.js';
 import * as t from './schema.js';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, desc } from 'drizzle-orm';
 import {
   GENERAL_REVIEWER_PROMPT,
   SECURITY_REVIEWER_PROMPT,
@@ -175,6 +175,60 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
     ]);
   }
 
+  // ---- link PR #482's latest review to a costed agent_run ----
+  // The PR-list COST column and the verdict panel read cost from the LATEST
+  // review's linked agent_run (reviews.runId → agent_runs.cost_usd). The block
+  // above seeds the review without a run, so the demo would show "—". Attach a
+  // realistic completed run and point the review at it so a real `$` shows up.
+  //
+  // Idempotent + backfill-safe: keyed on (prId, model) so a fresh seed, a DB
+  // seeded before this change (review exists, runId null), and a re-run after
+  // this change all converge to exactly one costed run linked to the review.
+  if (pr) {
+    const COST_RUN_MODEL = 'anthropic/claude-3.5-sonnet';
+    const [latestReview] = await db
+      .select()
+      .from(t.reviews)
+      .where(and(eq(t.reviews.prId, pr.id), eq(t.reviews.kind, 'review')))
+      .orderBy(desc(t.reviews.createdAt));
+
+    if (latestReview) {
+      let [costRun] = await db
+        .select()
+        .from(t.agentRuns)
+        .where(and(eq(t.agentRuns.prId, pr.id), eq(t.agentRuns.model, COST_RUN_MODEL)));
+      if (!costRun) {
+        [costRun] = await db
+          .insert(t.agentRuns)
+          .values({
+            workspaceId,
+            prId: pr.id,
+            ranAt: latestReview.createdAt ?? undefined,
+            provider: DEFAULT_PROVIDER,
+            model: COST_RUN_MODEL,
+            durationMs: 11_400,
+            tokensIn: 8_200,
+            tokensOut: 1_300,
+            costUsd: 0.014,
+            status: 'done',
+            source: 'local',
+            findingsCount: 2,
+            grounding: 'pass',
+            score: latestReview.score ?? 61,
+            blockers: 1,
+          })
+          .returning();
+      }
+      // Point the latest review at the costed run (no-op if already linked).
+      if (latestReview.runId !== costRun!.id) {
+        await db
+          .update(t.reviews)
+          .set({ runId: costRun!.id })
+          .where(eq(t.reviews.id, latestReview.id));
+      }
+    }
+  }
+
   // ---- built-in agents (the three starter presets) ----
   // Prompt bodies live in ./seed-prompts.ts (mirrored in docs/agent-prompts/*.md).
   const seedAgents: Array<typeof t.agents.$inferInsert> = [
@@ -217,7 +271,16 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
       .select()
       .from(t.agents)
       .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.name, a.name)));
-    if (!existing) await db.insert(t.agents).values(a);
+    if (!existing) {
+      await db.insert(t.agents).values(a);
+    } else if (existing.systemPrompt !== a.systemPrompt) {
+      // Refresh the built-in prompt preset from source on re-seed, but preserve the
+      // user's chosen provider/model (they may have switched off the flaky default).
+      await db
+        .update(t.agents)
+        .set({ systemPrompt: a.systemPrompt })
+        .where(eq(t.agents.id, existing.id));
+    }
   }
 
   return { workspaceId, userId };

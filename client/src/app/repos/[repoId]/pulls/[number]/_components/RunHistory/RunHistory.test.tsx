@@ -25,6 +25,7 @@ function run(o: Partial<RunSummary>): RunSummary {
     duration_ms: 1000,
     tokens_in: 100,
     tokens_out: 50,
+    cost_usd: null,
     findings_count: 0,
     grounding: "0/0 passed",
     ran_at: "2026-06-11T18:44:34.000Z",
@@ -55,6 +56,17 @@ describe("RunHistory — outcome badge", () => {
     renderRuns([run({ status: "done", findings_count: 0, blockers: 0, score: 95 })]);
     expect(screen.getByText("approved")).toBeInTheDocument();
     expect(screen.getByText("95")).toBeInTheDocument();
+  });
+
+  it("a completed run shows tokens + cost; a run with no cost shows the em dash", () => {
+    renderRuns([
+      run({ run_id: "with-cost", tokens_in: 9000, tokens_out: 119, cost_usd: 0.0013, score: 95, findings_count: 0, blockers: 0 }),
+    ]);
+    expect(screen.getByText(/9,119 tok · \$0\.0013/)).toBeInTheDocument();
+
+    cleanup();
+    renderRuns([run({ run_id: "no-cost", tokens_in: 100, tokens_out: 50, cost_usd: null, score: 95, findings_count: 0, blockers: 0 })]);
+    expect(screen.getByText(/150 tok · —/)).toBeInTheDocument();
   });
 
   it("a done run with non-blocking findings reads 'reviewed'", () => {

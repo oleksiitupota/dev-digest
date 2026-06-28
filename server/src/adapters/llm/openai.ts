@@ -49,7 +49,15 @@ export class OpenAIProvider implements LLMProvider {
   private client: OpenAI;
 
   constructor(apiKey: string) {
-    this.client = new OpenAI({ apiKey });
+    this.client = new OpenAI({
+      apiKey,
+      // openai@4 bundles node-fetch@2, which throws ERR_STREAM_PREMATURE_CLOSE while
+      // gunzip-decompressing responses on Node >=18 (see reviewer-core/src/llm/openrouter.ts
+      // for the full diagnosis). Force Node's native (undici) fetch when present.
+      ...(typeof globalThis.fetch === 'function'
+        ? { fetch: globalThis.fetch as unknown as typeof globalThis.fetch }
+        : {}),
+    });
   }
 
   async listModels(): Promise<ModelInfo[]> {

@@ -60,6 +60,9 @@ export class OctokitGitHubClient implements GitHubClient {
             status: mapStatus(pr.state, Boolean(pr.merged_at)) as PrStatus,
             opened_at: pr.created_at,
             updated_at: pr.updated_at,
+            // Cost is derived from the linked review run at the route layer
+            // (GitHub has no notion of it); mirror `score` and emit null here.
+            cost_usd: null,
           }));
         })(),
         TIMEOUT,
@@ -102,6 +105,8 @@ export class OctokitGitHubClient implements GitHubClient {
             status: mapStatus(pr.state, Boolean(pr.merged_at)) as PrStatus,
             opened_at: pr.created_at,
             updated_at: pr.updated_at,
+            // Derived from the linked review run at the route layer; null here.
+            cost_usd: null,
             body: pr.body,
             files: files.map((f) => ({
               path: f.filename,

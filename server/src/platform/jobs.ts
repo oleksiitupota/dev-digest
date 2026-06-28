@@ -97,6 +97,13 @@ export class JobRunner {
       }
     }) as Promise<void>;
 
+    // Fire-and-forget callers (refresh/add/index/poll) don't await `done`, and the
+    // job's failure is already recorded on the `jobs` row above. Attach a no-op
+    // catch so a failed job (e.g. a clone that 403s) can't surface as an unhandled
+    // rejection that crashes the process. Callers that DO await `done` (e.g. tests)
+    // still observe the rejection.
+    done.catch(() => {});
+
     return { id: jobId, done };
   }
 

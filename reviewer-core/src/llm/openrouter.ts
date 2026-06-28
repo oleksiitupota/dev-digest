@@ -53,6 +53,13 @@ export class OpenRouterProvider implements LLMProvider {
       baseURL: this.baseURL,
       timeout: opts.timeoutMs ?? 90_000,
       maxRetries: opts.maxRetries ?? 2,
+      // openai@4 bundles node-fetch@2, which throws ERR_STREAM_PREMATURE_CLOSE while
+      // gunzip-decompressing responses on Node >=18 — so EVERY OpenRouter call fails
+      // with "Premature close". Force Node's native (undici) fetch when available; it
+      // decompresses gzip correctly. Harmless on runtimes that lack a global fetch.
+      ...(typeof globalThis.fetch === 'function'
+        ? { fetch: globalThis.fetch as unknown as typeof globalThis.fetch }
+        : {}),
     });
   }
 

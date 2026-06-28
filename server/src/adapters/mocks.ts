@@ -151,6 +151,7 @@ export class MockGitHubClient implements GitHubClient {
           status: 'open',
           opened_at: '2026-06-01T00:00:00Z',
           updated_at: '2026-06-01T03:00:00Z',
+          cost_usd: null,
         },
       ]
     );
@@ -168,6 +169,7 @@ export class MockGitHubClient implements GitHubClient {
       deletions: 38,
       files_count: 9,
       status: 'open',
+      cost_usd: null,
       body: 'Add rate limiting. Closes #471.',
       files: [
         {
